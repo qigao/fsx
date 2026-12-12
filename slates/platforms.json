@@ -23,6 +23,6 @@
       "ar": "${envPath:LLVM_MINGW_ROOT}/bin/llvm-ar.exe"
     },
     "clang": {"driver": "clang", "cc": "clang", "cxx": "clang++", "ar": "llvm-ar", "ld": "clang"},
-    "apple-clang": {"driver": "clang", "cc": "clang", "cxx": "clang++", "ar": "ar", "ld": "clang"}
+    "apple-clang": {"driver": "clang", "cc": "clang", "cxx": "clang++", "ar": "llvm-ar", "ld": "clang"}
   }
 }

@@ -66,7 +66,7 @@ bounded event-flag bridge and reconcile the root.
 
 ## Build policy
 
-Use Slate 0.1.28, Ninja, Clang and Python 3.12. The versioned
+Use Slate 0.1.28, Ninja, Clang, `llvm-ar` and Python 3.12. The versioned
 [Slate presets](slate.json) drive builds and formal source-owned tests.
 [AGENTS.md](AGENTS.md) records the restriction on project installation,
 exports and consumer projects. `CMakeUserPresets.json` remains versioned as
