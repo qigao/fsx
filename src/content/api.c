@@ -522,7 +522,7 @@ FsStatus fsx_content_batch_acquire(FsContentQuery *q, FsContentBatch **out) {
   cmeta_mutex_lock(&q->mutex);
   FsStatus status = q->info.finished ? FS_END : FS_WAIT;
   if (q->pending) {
-    if (e->handles >= e->config.max_handles)
+    if (atomic_load(&e->stopping) || e->handles >= e->config.max_handles)
       status = FS_BUSY;
     else {
       *out = q->pending;

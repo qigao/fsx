@@ -398,6 +398,7 @@ suite("Embedded content matching") {
     } cases[] = {
         {"a \n\tb\n", "\\s+", "a \n\tb", 1},
         {"one\ntwoX\n", "[^X]+", "one\ntwoX", 0},
+        {"one\ntwo\n", "one\\n", "one\n", 0},
         {"猫_\n", "\\w+", "猫_", 0},
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i) {
@@ -416,6 +417,34 @@ suite("Embedded content matching") {
       fsx_content_release(query);
       query = NULL;
     }
+  }
+  it("locates an empty match at the next line after a consumed LF") {
+    put("text.txt", "one\ntwo\n");
+    FsContentRequest r = request("one\\n|(?=two)");
+    r.mode = FS_CONTENT_PCRE2;
+    submit(&r);
+    acquire();
+    FsContentRecordView record;
+    check_equal(fsx_content_batch_record(batch, 0, &record), FS_OK);
+    check_equal(record.text, "one\n");
+    check_equal(fsx_content_batch_record(batch, 1, &record), FS_OK);
+    check_equal(record.text, "two");
+    check_equal(record.byte_offset, UINT64_C(4));
+    check_equal(record.line, UINT64_C(2));
+    check_true(finish().complete);
+  }
+  it("does not charge an unrelated long line after a consumed LF") {
+    static char text[65550];
+    memset(text, 'x', sizeof(text));
+    memcpy(text, "one\n", 4);
+    put_bytes("text.txt", text, sizeof(text));
+    FsContentRequest r = request("one\\n");
+    r.mode = FS_CONTENT_PCRE2;
+    submit(&r);
+    uint64_t records;
+    FsContentInfo info = collect(&records);
+    check_equal(info.status, FS_OK);
+    check_equal(records, UINT64_C(1));
   }
   it("respects PCRE2 newline overrides during empty-match progression") {
     static const struct {
@@ -600,6 +629,15 @@ suite("Embedded content matching") {
     check_false(info.complete);
     check_equal(records, UINT64_C(2));
     check_equal(info.files_scanned, UINT64_C(1));
+  }
+  it("rejects acquisition of a pending batch after STOPPING") {
+    put("text.txt", "one\n");
+    FsContentRequest r = request("one");
+    submit(&r);
+    check_true(finish().complete);
+    check_equal(fsx_engine_close(&engine, 0), FS_BUSY);
+    check_equal(fsx_content_batch_acquire(query, &batch), FS_BUSY);
+    check_null(batch);
   }
   it("retains acquired native text while cancellation releases blocked work") {
     put("a.txt", "needle\n");

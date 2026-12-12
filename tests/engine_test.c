@@ -2620,6 +2620,18 @@ static void nt_raw_open(uint64_t flags, uint32_t cap) {
                                      &native_source),
               FS_OK);
 }
+static FsStatus nt_query_during_open(void *context, FsNtfsIdentity *out) {
+  FsQueryRequest r = {sizeof(r), FSX_API_VERSION, "", 0, fsx_query_options()};
+  /* Interleave a query at the point where native admission drops the mutex. */
+  if (fsx_query_submit(engine, &r, &held_query) != FS_BUSY)
+    return FS_CORRUPT;
+  return nt_query(context, out);
+}
+static FsStatus nt_stop_during_open(void *context, FsNtfsIdentity *out) {
+  if (fsx_engine_close(&engine, 0) != FS_BUSY)
+    return FS_CORRUPT;
+  return nt_query(context, out);
+}
 suite("NTFS transaction protocol") {
   before_each() { nt_setup(); }
   after_each() {
@@ -2631,6 +2643,38 @@ suite("NTFS transaction protocol") {
     teardown();
   }
 
+  it("reserves the last handle through NTFS admission and releases it on failure") {
+    check_equal(fsx_engine_close(&engine, UINT64_MAX), FS_OK);
+    FsEngineConfig config = fsx_engine_config(database);
+    config.max_handles = 1;
+    check_equal(fsx_engine_open(&config, &engine), FS_OK);
+    static FsNtfsOps interleaved;
+    interleaved = nt_ops;
+    interleaved.query = nt_query_during_open;
+    FsNtfsConfig native = fsx_ntfs_config();
+    nt.identity.next_usn = -1;
+    check_equal(fsx_ntfs_open_provider(engine, root, &native, &interleaved,
+                                      &nt, &native_source), FS_CORRUPT);
+    check_null(held_query);
+    check_equal(engine->handles, 0u);
+    nt.identity.next_usn = 1024;
+    check_equal(fsx_ntfs_open_provider(engine, root, &native, &interleaved,
+                                      &nt, &native_source), FS_OK);
+    check_null(held_query);
+    check_equal(engine->handles, 1u);
+  }
+  it("rolls back admission if shutdown starts during the provider query") {
+    static FsNtfsOps interleaved;
+    interleaved = nt_ops;
+    interleaved.query = nt_stop_during_open;
+    FsNtfsConfig native = fsx_ntfs_config();
+    check_equal(fsx_ntfs_open_provider(engine, root, &native, &interleaved,
+                                      &nt, &native_source), FS_BUSY);
+    check_null(native_source);
+    check_equal(nt.closed, 1u);
+    check_equal(engine->handles, 0u);
+    check_false(engine->writer);
+  }
   it("keeps serial and bounded native pipelines equivalent across rebuilds") {
     nt.inventory_repeat = 256;
     for (uint32_t batches = 0; batches <= 2; batches++) {

@@ -1,6 +1,7 @@
 """Formal CLI coverage for the embedded discovery and matching backends."""
 import json
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tempfile
@@ -124,6 +125,20 @@ class NativeContentCli(unittest.TestCase):
                                               pattern, '--', 'file:'))
                 self.assertEqual([row['offset'] for row in rows[:-1]], [offset])
                 self.assertTrue(rows[-1]['complete'])
+
+    @unittest.skipUnless(sys.platform in ('linux', 'darwin'), 'POSIX socket path')
+    def test_indexed_socket_does_not_abort_regular_file_search(self):
+        (self.root / 'text.txt').write_bytes(b'needle\n')
+        with socket.socket(socket.AF_UNIX) as endpoint:
+            endpoint.bind(str((self.root / 'service.sock').relative_to(Path.cwd())))
+            self.index()
+            rows = self.rows(self.run_fsx('content', self.db, '--literal',
+                                          'needle', '--', 'file:'), code=3)
+        self.assertEqual(rows[0]['text'], 'needle')
+        self.assertEqual(rows[-1]['skipped'], 1)
+        self.assertEqual(rows[-1]['candidates'], 2)
+        self.assertTrue(rows[-1]['candidates_known'])
+        self.assertFalse(rows[-1]['complete'])
 
     def test_native_binary_coverage_is_explicit(self):
         (self.root / 'binary').write_bytes(b'needle\0')

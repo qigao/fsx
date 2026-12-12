@@ -41,6 +41,21 @@ static FsStatus open_file(FsContentQuery *q, const FsEntry *entry, int *out,
     char *slash = strchr(p, '/');
     if (slash)
       *slash = 0;
+    if (!slash) {
+      /* Sockets may fail open outright and opening a device can have side
+       * effects. Still verify the actual fd below in case the name changes. */
+      struct stat candidate;
+      if (fstatat(parent, p, &candidate, AT_SYMLINK_NOFOLLOW))
+        status = fsx_content_os_status(errno);
+      else if (S_ISLNK(candidate.st_mode))
+        status = FS_STALE;
+      else if (!S_ISREG(candidate.st_mode))
+        status = FS_UNSUPPORTED;
+      if (status != FS_OK) {
+        close(parent);
+        break;
+      }
+    }
     int next = openat(parent, p,
                       O_RDONLY | O_NOFOLLOW | O_CLOEXEC |
                           (slash ? O_DIRECTORY : O_NONBLOCK));

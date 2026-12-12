@@ -103,7 +103,12 @@ static int output_match(Output *out, size_t begin, size_t end) {
       out->counted += count;
     }
   }
-  if (out->cached_eol < end || out->cached_eol < begin ||
+  /* A consumed LF already completes the last matched line. Its exclusive
+   * end is also the next line's start, so don't cache it as that line's EOL. */
+  if (end > begin && out->input[end - 1] == '\n')
+    return out->emit(out->context, out->line, (uint64_t)begin,
+                     out->input + out->bol, end - out->bol);
+  if (out->cached_eol < end ||
       (out->cached_eol == 0 && out->bytes != 0)) {
     status = end_of_line(out, end, &out->cached_eol);
     if (status != Ok)

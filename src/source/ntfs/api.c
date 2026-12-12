@@ -85,6 +85,8 @@ FsStatus fsx_ntfs_open_provider(FsEngine *e, const char *root,
     if (!strcmp(other->root, n->root))
       status = FS_BUSY;
   if (status == FS_OK) {
+    /* Queries can take handles while the provider and checkpoint are read. */
+    e->handles++;
     e->writer = true;
     atomic_store(&e->writer_cancelled, false);
   }
@@ -112,17 +114,22 @@ FsStatus fsx_ntfs_open_provider(FsEngine *e, const char *root,
     n->info.root_frn = n->identity.root_frn;
     n->info.journal_id = n->identity.journal_id;
     cmeta_mutex_lock(&e->mutex);
-    n->next = e->ntfs;
-    e->ntfs = n;
-    e->handles++;
-    set_dirty(n, true);
-    e->writer = false;
-    cmeta_cond_broadcast(&e->changed);
+    if (atomic_load(&e->stopping))
+      status = FS_BUSY;
+    else {
+      n->next = e->ntfs;
+      e->ntfs = n;
+      set_dirty(n, true);
+      e->writer = false;
+      cmeta_cond_broadcast(&e->changed);
+      *out = n;
+    }
     cmeta_mutex_unlock(&e->mutex);
-    *out = n;
-  } else {
+  }
+  if (status != FS_OK) {
     dispose(n);
     cmeta_mutex_lock(&e->mutex);
+    e->handles--;
     e->writer = false;
     cmeta_cond_broadcast(&e->changed);
     cmeta_mutex_unlock(&e->mutex);
