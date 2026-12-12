@@ -66,7 +66,7 @@ bounded event-flag bridge and reconcile the root.
 
 ## Build policy
 
-Use Slate 0.1.27, Ninja, Clang and Python 3.12. The versioned
+Use Slate 0.1.28, Ninja, Clang and Python 3.12. The versioned
 [Slate presets](slate.json) drive builds and formal source-owned tests.
 [AGENTS.md](AGENTS.md) records the restriction on project installation,
 exports and consumer projects. `CMakeUserPresets.json` remains versioned as
@@ -162,11 +162,12 @@ slate build --preset linux-content-debug
 slate test --preset linux-content-debug
 ```
 
-Slate 0.1.27 publishes a macOS ARM64 host binary. CI builds x64 content
+Slate 0.1.28 publishes a macOS ARM64 host binary. CI builds x64 content
 profiles on Apple Silicon using the Intel SDKs, Rosetta 2 and
 `slate exec deps-macos-x64 -- --x-feature=search-tools`. Run the build before
 the tests. The [Rosetta registrations](tests/rosetta.json) invoke the x64
-test binaries and the existing Python suites. These jobs measure translated
+test binaries and the existing Python suites. The external bfs and ugrep tools
+run natively on the ARM64 host. These jobs measure translated
 x64 execution. UBSan profiles stop on the first violation.
 
 Formal fixtures and SQLite temporary files stay under the build tree. Fixture
@@ -428,7 +429,7 @@ failures with incomplete coverage. Linux, macOS and Windows use separate CI
 profiles; sanitizer builds retain the same formal tests.
 
 The content presets run external API/CLI and differential tests.
-Linux and macOS use bfs from the selected manifest triplet. Differential cases compare native
+Linux and macOS use bfs from the host triplet. Differential cases compare native
 literal records against real ugrep, including repeated/empty literal matches and
 CRLF bytes. Regex tests assert the documented PCRE2 semantics independently.
 Windows uses the tool's binary file input as the native literal oracle

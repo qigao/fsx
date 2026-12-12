@@ -15,7 +15,7 @@
       ]
     },
     "deps-macos-x64": {
-      "tool": "manifest", "args": ["--triplet=x64-osx", "--host-triplet=x64-osx"]
+      "tool": "manifest", "args": ["--triplet=x64-osx", "--host-triplet=arm64-osx"]
     },
     "deps": {
       "description": "Resolve the third-party vcpkg manifest for the native host",

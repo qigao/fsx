@@ -19,11 +19,13 @@
       "dependencies": [
         {
           "name": "ugrep",
-          "platform": "native & (linux | osx | (windows & !uwp & !mingw & (x86 | x64)))"
+          "host": true,
+          "platform": "linux | osx | (native & windows & !uwp & !mingw & (x86 | x64))"
         },
         {
           "name": "bfs",
-          "platform": "native & (linux | osx)"
+          "host": true,
+          "platform": "linux | osx"
         }
       ]
     }

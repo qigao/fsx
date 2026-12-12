@@ -47,7 +47,7 @@
     },
     "rosetta_fsx_content_cli_test": {
       "name": "fsx_content_cli_test", "toolchainRole": "host", "when": {"os": "macos", "arch": "arm64", "features": "rosetta"},
-      "tool": "python", "args": ["$moduledir/content_cli_test.py", "$builddir/bin/fsx", "${envPath:FSX_CONTENT_TEST_UGREP}", "${envPath:VCPKG_INSTALLED_DIR}/x64-osx/tools/bfs/bfs"],
+      "tool": "python", "args": ["$moduledir/content_cli_test.py", "$builddir/bin/fsx", "${envPath:FSX_CONTENT_TEST_UGREP}", "$vcpkg/tools/bfs/bfs"],
       "timeout": 30, "labels": ["content", "cli", "e2e"]
     },
     "rosetta_fsx_content_test": {

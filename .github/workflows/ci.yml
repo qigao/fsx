@@ -33,8 +33,8 @@ jobs:
           - {runner: ubuntu-24.04, rid: linux-x64, preset: linux-content-asan-ubsan, triplet: x64-linux, content: 'ON', search_tools: 'ON', ugrep: 'build/vcpkg_installed/x64-linux/tools/ugrep/ugrep'}
           - {runner: windows-2025, rid: windows-x64, preset: windows-content-debug, triplet: qigao-x64-windows-llvm-mingw, content: 'ON', search_tools: 'OFF', ugrep: 'build/windows-tool-candidate/build-search-tools/installed/qigao-x64-windows-llvm-mingw-static/tools/ugrep/ugrep.exe'}
           - {runner: macos-15, rid: macos-arm64, preset: macos-content-debug, triplet: arm64-osx, content: 'ON', search_tools: 'ON', ugrep: 'build/vcpkg_installed/arm64-osx/tools/ugrep/ugrep'}
-          - {runner: macos-15, rid: macos-x64, preset: macos-x64-content-debug, triplet: x64-osx, content: 'ON', search_tools: 'ON', ugrep: 'build/vcpkg_installed/x64-osx/tools/ugrep/ugrep'}
-          - {runner: macos-15, rid: macos-x64, preset: macos-x64-content-asan-ubsan, triplet: x64-osx, content: 'ON', search_tools: 'ON', ugrep: 'build/vcpkg_installed/x64-osx/tools/ugrep/ugrep'}
+          - {runner: macos-15, rid: macos-x64, preset: macos-x64-content-debug, triplet: x64-osx, content: 'ON', search_tools: 'ON', ugrep: 'build/vcpkg_installed/arm64-osx/tools/ugrep/ugrep'}
+          - {runner: macos-15, rid: macos-x64, preset: macos-x64-content-asan-ubsan, triplet: x64-osx, content: 'ON', search_tools: 'ON', ugrep: 'build/vcpkg_installed/arm64-osx/tools/ugrep/ugrep'}
     env: &native_environment
       VCPKG_BINARY_CACHE: ${{ github.workspace }}/build/vcpkg-binary-cache
       VCPKG_DOWNLOADS: ${{ github.workspace }}/build/vcpkg-downloads
@@ -46,7 +46,7 @@ jobs:
           persist-credentials: false
       - uses: qigao/salts-base/.github/actions/setup-slate@f5645fe2c062ca175c140d9e39bf1bb67059e4e0
         with:
-          version: '0.1.27'
+          version: '0.1.28'
           rid: ${{ runner.os == 'macOS' && 'macos-arm64' || matrix.rid }}
       - uses: actions/cache@v4
         with:

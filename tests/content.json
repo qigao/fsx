@@ -22,7 +22,8 @@
         {
           "when": {"os": ["linux", "macos"]}, "sources": {"files": ["content_test.c"]},
           "private": {"defines": {"FSX_TEST_BFS": "\"$vcpkg/tools/bfs/bfs\""}}
-        }
+        },
+        {"when": {"os": "macos", "native": false}, "private": {"defines": {"FSX_TEST_BFS": "\"${envPath:VCPKG_INSTALLED_DIR}/arm64-osx/tools/bfs/bfs\""}}}
       ],
       "test": {"timeout": 60, "labels": ["content", "integration"]}
     }
@@ -52,7 +53,8 @@
         {"when": {"os": "windows"}, "private": {"defines": {"FSX_TEST_PLATFORM": "\"Windows/AMD64\""}}},
         {"when": {"os": "linux"}, "private": {"defines": {"FSX_TEST_PLATFORM": "\"Linux/x86_64\""}}},
         {"when": {"os": "macos", "arch": "arm64"}, "private": {"defines": {"FSX_TEST_PLATFORM": "\"Darwin/arm64\""}}},
-        {"when": {"os": "macos", "arch": "x64"}, "private": {"defines": {"FSX_TEST_PLATFORM": "\"Darwin/x86_64\""}}}
+        {"when": {"os": "macos", "arch": "x64"}, "private": {"defines": {"FSX_TEST_PLATFORM": "\"Darwin/x86_64\""}}},
+        {"when": {"os": "macos", "native": false}, "private": {"defines": {"FSX_TEST_BFS": "\"${envPath:VCPKG_INSTALLED_DIR}/arm64-osx/tools/bfs/bfs\""}}}
       ],
       "timeout": 300, "labels": ["content", "performance"]
     },
