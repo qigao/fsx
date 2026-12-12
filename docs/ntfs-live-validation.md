@@ -1,6 +1,6 @@
 # Real NTFS acceptance and measurement
 
-This is an opt-in, source-owned TinyTest/CTest test in
+This is an opt-in, source-owned TinyTest/Slate test in
 [ntfs_live_test.c](../tests/ntfs_live_test.c), built with the versioned
 `windows-native-release` profile. The ordinary Debug test profile does not
 request volume access or run this workload.
@@ -28,24 +28,24 @@ An interrupted attempt can leave its fixture for diagnosis.
 
 ## Run
 
-Configure and build from the ordinary developer environment:
+Resolve dependencies and build from the ordinary developer environment:
 
 ```powershell
-cmake --preset windows-native-release
-cmake --build --preset windows-native-release
+slate exec deps
+slate build --preset windows-native-release
 ```
 
 Run from an authorized administrator developer shell with the same SDK roots and
 runtime environment:
 
 ```powershell
-ctest --preset windows-native-regression
-ctest --preset windows-native-release --verbose
+slate test --preset windows-native-regression
+slate test --preset windows-native-release --filter fsx_ntfs_live_test
 ```
 
 The native backend requests GENERIC_READ on the volume. A denied admission fails
 this opt-in acceptance; it is never converted into a passing RDC fallback or a
-skip. CTest gives the single live test 30 minutes and serializes it.
+skip. Slate runs the live test serially with a 30-minute timeout.
 
 ## Raw reader variant
 
@@ -91,13 +91,13 @@ speedup claims. Query-visible uncommitted deltas are outside this acceptance.
 The job stages an exclusively owned Git worktree on the existing system volume
 so its build-tree fixture uses that volume's journal. It never creates or resets
 a journal, elevates a token, or substitutes a mock/RDC backend. Denied native
-admission fails the opt-in job. CSV, JUnit and CTest logs are preserved per mode
+admission fails the opt-in job. CSV files and Slate logs are preserved per mode
 before the worktree is removed. Ordinary unlabelled Debug/sanitizer jobs retain
 their existing scope and do not request volume access.
 
 ### Controlled replay and diagnostic counters
 
-`fsx_ntfs_benchmark_test` is a formal CTest entry. The ordinary suite checks a
+`fsx_ntfs_benchmark_test` is a formal Slate entry. The ordinary suite checks a
 small modeled provider plus VFS counter calibration. The live Release job also
 runs it with `FSX_NTFS_BENCHMARK=1`: 100 directories, 10,000 files, four rounds,
 twenty single-file metadata batches and one 10,000-file metadata batch per mode
@@ -160,12 +160,12 @@ CSV serialization occurs after the measured index interval. The ordinary live
 samples retain their unloaded-query workload; the extra `concurrent_rebuild`
 sample is labeled separately.
 
-Replay CSVs/JUnit/CTest logs are uploaded under `reports/replay`, alongside the
+Replay CSVs and Slate logs are uploaded under `reports/replay`, alongside the
 separate live-mode artifacts. To reproduce with the existing Release presets:
 
 ```powershell
 $env:FSX_NTFS_BENCHMARK = '1'
-ctest --preset windows-native-regression -R '^fsx_ntfs_benchmark_test$' --verbose
+slate test --preset windows-native-regression --filter fsx_ntfs_benchmark_test
 ```
 
 Summarize one replay CSV and its query CSV with
@@ -184,8 +184,8 @@ hardware measurements below remain separate baselines.
 
 ## Measurements
 
-The test creates CSV artifacts in `build/windows-native-release/tests/` and
-flushes phase summaries to the CTest log. Three fresh database samples record
+The test creates CSV artifacts in `build/slate/windows-native-release/` and
+flushes phase summaries to the Slate log. Three fresh database samples record
 directory scans and complete MFT/USN builds; twenty samples record one metadata
 change followed by USN reconciliation and the reference rescan. Query timings
 include submit, scheduling, wait and retained-result acquisition.

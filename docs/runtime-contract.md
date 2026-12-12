@@ -340,10 +340,15 @@ or `.+` line selectors. Explicit `\K` can reset a reported match start, includin
 backward starts from a subroutine used in lookbehind. Iteration guards against
 nonadvancing matches, and line positions are recounted when needed; record
 order follows PCRE2 enumeration rather than a sort by reported offset.
-Content lines are delimited by LF; a CR in file text remains
+Content lines are delimited by LF. When a nonempty match consumes a final LF,
+the returned span includes that LF and ends before the next line. A CR remains
 part of the native matcher's text. Literal byte-preserving semantics also hold
 for the POSIX external backend. The qualified Windows LLVM-MinGW external tool's
 stdin translation is documented below.
+
+POSIX content reads check the final path component without following links.
+Sockets and other nonregular files count as unsupported candidates. The engine
+rechecks the opened descriptor before reading.
 
 A file's records are held until matching completes and post-read checks confirm
 fd identity, size, mtime/change-time and path association. Observed changes discard
@@ -680,7 +685,7 @@ also applies to requests that use events rather than completion ports.
 
 ## Build/test boundary
 
-All verification uses the project configure/build presets and formal CTest cases.
+All verification uses versioned Slate presets and formal source-owned tests.
 There are no installation, consumer, smoke, or temporary verification projects.
 Test fixtures and SQLite spill files live under the build tree. Cleanup requires
 an owned fixture root and refuses paths outside it or traversal through links.

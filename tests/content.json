@@ -1,0 +1,65 @@
+{
+  "targets": {
+    "fsx_content_process_peer": {
+      "kind": "executable", "testOnly": true, "when": {"features": "content"},
+      "variants": [
+        {"when": {"os": "windows"}, "sources": {"files": ["content_windows_peer.c"]}, "private": {"libs": ["shell32"]}},
+        {"when": {"os": ["linux", "macos"]}, "sources": {"files": ["content_process_peer.c"]}}
+      ]
+    },
+    "fsx_content_test": {
+      "kind": "executable",
+      "when": {"features": "content"}, "runtimeDeps": ["fsx_content_process_peer"],
+      "private": {
+        "deps": ["tinytest", "fsx_core"],
+        "defines": {
+          "FSX_TEST_CONTENT_PEER": "\"$builddir/bin/fsx_content_process_peer${host:exe}\"",
+          "FSX_TEST_UGREP": "\"${envPath:FSX_CONTENT_TEST_UGREP}\""
+        }
+      },
+      "variants": [
+        {"when": {"os": "windows"}, "sources": {"files": ["content_windows_test.c"]}},
+        {
+          "when": {"os": ["linux", "macos"]}, "sources": {"files": ["content_test.c"]},
+          "private": {"defines": {"FSX_TEST_BFS": "\"$vcpkg/tools/bfs/bfs\""}}
+        }
+      ],
+      "test": {"timeout": 60, "labels": ["content", "integration"]}
+    }
+  },
+  "tests": {
+    "fsx_content_text_test": {
+      "when": {"features": "content"}, "sources": {"files": ["content_text_test.c"]},
+      "private": {"deps": ["tinytest", "fsx_core", "sqlite"]},
+      "timeout": 60, "labels": ["content", "unit"]
+    },
+    "fsx_content_benchmark_test": {
+      "when": {"features": "content"}, "sources": {"files": ["content_benchmark_test.c"]},
+      "preTasks": [{
+        "name": "benchmark-digest", "tool": "python",
+        "inputs": ["../tools/benchmark_digest.py", "content_benchmark_test.c"],
+        "outputs": ["$builddir/gen/content_benchmark_sha256.h"],
+        "args": ["$root/tools/benchmark_digest.py", "$moduledir/content_benchmark_test.c", "$builddir/gen/content_benchmark_sha256.h"]
+      }],
+      "private": {
+        "deps": ["tinytest", "fsx_core", "sqlite"], "includeDirs": ["$builddir/gen"],
+        "defines": {
+          "FSX_TEST_UGREP": "\"${envPath:FSX_CONTENT_TEST_UGREP}\"",
+          "FSX_TEST_BFS": "\"$vcpkg/tools/bfs/bfs\""
+        }
+      },
+      "variants": [
+        {"when": {"os": "windows"}, "private": {"defines": {"FSX_TEST_PLATFORM": "\"Windows/AMD64\""}}},
+        {"when": {"os": "linux"}, "private": {"defines": {"FSX_TEST_PLATFORM": "\"Linux/x86_64\""}}},
+        {"when": {"os": "macos", "arch": "arm64"}, "private": {"defines": {"FSX_TEST_PLATFORM": "\"Darwin/arm64\""}}},
+        {"when": {"os": "macos", "arch": "x64"}, "private": {"defines": {"FSX_TEST_PLATFORM": "\"Darwin/x86_64\""}}}
+      ],
+      "timeout": 300, "labels": ["content", "performance"]
+    },
+    "fsx_content_cli_test": {
+      "when": {"features": "content"}, "tool": "python",
+      "args": ["$moduledir/content_cli_test.py", "${artifact:fsx}", "${envPath:FSX_CONTENT_TEST_UGREP}", "$vcpkg/tools/bfs/bfs"],
+      "timeout": 30, "labels": ["content", "cli", "e2e"]
+    }
+  }
+}

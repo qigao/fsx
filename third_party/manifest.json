@@ -55,8 +55,8 @@
       ],
       "fsx_integration_files": [
         {
-          "path": "third_party/bfs/CMakeLists.txt",
-          "sha256": "6ac4086c2ca1fe9516ebfcbc94f9acebf9f972b773b4c6230d92fc02e970e51f"
+          "path": "third_party/bfs/module.json",
+          "sha256": "9304c9490813bc463762133829564efc59bb3c2f9875c41168754510d3675031"
         },
         {
           "path": "third_party/bfs/allocation_redirect.h",

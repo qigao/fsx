@@ -179,7 +179,7 @@ shell with the configured SDK runtime environment:
 
 ```powershell
 $env:FSX_NTFS_TEST_RAW_MFT = '1'
-ctest --preset windows-native-release --verbose
+slate test --preset windows-native-release --filter fsx_ntfs_live_test
 ```
 
 Unset FSX_NTFS_TEST_RAW_MFT for ENUM. The same formal test does three fresh

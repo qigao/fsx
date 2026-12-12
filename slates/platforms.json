@@ -1,0 +1,28 @@
+{
+  "env": ["LLVM_MINGW_ROOT"],
+  "platforms": {
+    "windows-x64": {"os": "windows", "arch": "x64", "toolchains": [
+      {"id": "llvm-mingw", "vcpkgTriplet": "qigao-x64-windows-llvm-mingw", "vcpkgRoot": "${envPath:VCPKG_INSTALLED_DIR}"}
+    ]},
+    "linux-x64": {"os": "linux", "arch": "x64", "toolchains": [
+      {"id": "clang", "vcpkgTriplet": "x64-linux", "vcpkgRoot": "${envPath:VCPKG_INSTALLED_DIR}"}
+    ]},
+    "macos-arm64": {"os": "macos", "arch": "arm64", "toolchains": [
+      {"id": "apple-clang", "vcpkgTriplet": "arm64-osx", "vcpkgRoot": "${envPath:VCPKG_INSTALLED_DIR}"}
+    ]},
+    "macos-x64": {"os": "macos", "arch": "x64", "toolchains": [
+      {"id": "apple-clang", "vcpkgTriplet": "x64-osx", "vcpkgRoot": "${envPath:VCPKG_INSTALLED_DIR}"}
+    ]}
+  },
+  "toolchains": {
+    "llvm-mingw": {
+      "driver": "llvm-mingw",
+      "cc": "${envPath:LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang.exe",
+      "cxx": "${envPath:LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang++.exe",
+      "ld": "${envPath:LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang.exe",
+      "ar": "${envPath:LLVM_MINGW_ROOT}/bin/llvm-ar.exe"
+    },
+    "clang": {"driver": "clang", "cc": "clang", "cxx": "clang++", "ar": "llvm-ar", "ld": "clang"},
+    "apple-clang": {"driver": "clang", "cc": "clang", "cxx": "clang++", "ar": "ar", "ld": "clang"}
+  }
+}

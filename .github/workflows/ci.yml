@@ -28,41 +28,44 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: ubuntu-24.04, rid: linux-x64, preset: linux-debug, triplet: x64-linux, content: 'ON', search_tools: 'ON', ugrep: 'build/linux-debug/vcpkg_installed/x64-linux/tools/ugrep/ugrep'}
-          - {runner: ubuntu-24.04, rid: linux-x64, preset: linux-content-release, triplet: x64-linux, content: 'ON', search_tools: 'ON', ugrep: 'build/linux-content-release/vcpkg_installed/x64-linux/tools/ugrep/ugrep'}
-          - {runner: ubuntu-24.04, rid: linux-x64, preset: linux-asan-ubsan, triplet: x64-linux, content: 'ON', search_tools: 'ON', ugrep: 'build/linux-asan-ubsan/vcpkg_installed/x64-linux/tools/ugrep/ugrep'}
-          - {runner: windows-2025, rid: windows-x64, preset: windows-debug, triplet: qigao-x64-windows-llvm-mingw, content: 'ON', search_tools: 'OFF', ugrep: 'build/windows-tool-candidate/build-search-tools/installed/qigao-x64-windows-llvm-mingw-static/tools/ugrep/ugrep.exe'}
-          - {runner: macos-15, rid: macos-arm64, preset: macos-debug, triplet: arm64-osx, content: 'ON', search_tools: 'ON', ugrep: 'build/macos-debug/vcpkg_installed/arm64-osx/tools/ugrep/ugrep'}
-          - {runner: macos-15-intel, rid: macos-x64, preset: macos-x64-debug, triplet: x64-osx, content: 'ON', search_tools: 'ON', ugrep: 'build/macos-x64-debug/vcpkg_installed/x64-osx/tools/ugrep/ugrep'}
-          - {runner: macos-15-intel, rid: macos-x64, preset: macos-x64-asan-ubsan, triplet: x64-osx, content: 'ON', search_tools: 'ON', ugrep: 'build/macos-x64-asan-ubsan/vcpkg_installed/x64-osx/tools/ugrep/ugrep'}
+          - {runner: ubuntu-24.04, rid: linux-x64, preset: linux-content-debug, triplet: x64-linux, content: 'ON', search_tools: 'ON', ugrep: 'build/vcpkg_installed/x64-linux/tools/ugrep/ugrep'}
+          - {runner: ubuntu-24.04, rid: linux-x64, preset: linux-content-release, triplet: x64-linux, content: 'ON', search_tools: 'ON', ugrep: 'build/vcpkg_installed/x64-linux/tools/ugrep/ugrep'}
+          - {runner: ubuntu-24.04, rid: linux-x64, preset: linux-content-asan-ubsan, triplet: x64-linux, content: 'ON', search_tools: 'ON', ugrep: 'build/vcpkg_installed/x64-linux/tools/ugrep/ugrep'}
+          - {runner: windows-2025, rid: windows-x64, preset: windows-content-debug, triplet: qigao-x64-windows-llvm-mingw, content: 'ON', search_tools: 'OFF', ugrep: 'build/windows-tool-candidate/build-search-tools/installed/qigao-x64-windows-llvm-mingw-static/tools/ugrep/ugrep.exe'}
+          - {runner: macos-15, rid: macos-arm64, preset: macos-content-debug, triplet: arm64-osx, content: 'ON', search_tools: 'ON', ugrep: 'build/vcpkg_installed/arm64-osx/tools/ugrep/ugrep'}
+          - {runner: macos-15, rid: macos-x64, preset: macos-x64-content-debug, triplet: x64-osx, content: 'ON', search_tools: 'ON', ugrep: 'build/vcpkg_installed/x64-osx/tools/ugrep/ugrep'}
+          - {runner: macos-15, rid: macos-x64, preset: macos-x64-content-asan-ubsan, triplet: x64-osx, content: 'ON', search_tools: 'ON', ugrep: 'build/vcpkg_installed/x64-osx/tools/ugrep/ugrep'}
     env: &native_environment
       VCPKG_BINARY_CACHE: ${{ github.workspace }}/build/vcpkg-binary-cache
       VCPKG_DOWNLOADS: ${{ github.workspace }}/build/vcpkg-downloads
-      CCACHE_DIR: ${{ github.workspace }}/build/ccache
-      CCACHE_MAXSIZE: 256MiB
-      CCACHE_COMPILERCHECK: content
+      VCPKG_INSTALLED_DIR: ${{ github.workspace }}/build/vcpkg_installed
+      FSX_CONTENT_TEST_UGREP: ${{ github.workspace }}/${{ matrix.ugrep }}
     steps: &native_steps
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: qigao/salts-base/.github/actions/setup-slate@f5645fe2c062ca175c140d9e39bf1bb67059e4e0
+        with:
+          version: '0.1.27'
+          rid: ${{ runner.os == 'macOS' && 'macos-arm64' || matrix.rid }}
       - uses: actions/cache@v4
         with:
           path: |
             ${{ env.VCPKG_BINARY_CACHE }}
             ${{ env.VCPKG_DOWNLOADS }}
-            ${{ env.CCACHE_DIR }}
-          key: fsx-${{ runner.os }}-${{ matrix.preset }}-v0.1.002-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'CMakePresets.json', 'CMakeUserPresets.json', '.github/workflows/ci.yml') }}-${{ github.sha }}
+          key: fsx-${{ runner.os }}-${{ matrix.preset }}-v0.1.002-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'slate.json', 'slates/*.json', '.github/workflows/ci.yml') }}-${{ github.sha }}
           restore-keys: |
-            fsx-${{ runner.os }}-${{ matrix.preset }}-v0.1.002-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'CMakePresets.json', 'CMakeUserPresets.json', '.github/workflows/ci.yml') }}-
+            fsx-${{ runner.os }}-${{ matrix.preset }}-v0.1.002-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'slate.json', 'slates/*.json', '.github/workflows/ci.yml') }}-
       - name: Prepare cache directories
         shell: pwsh
-        run: New-Item -ItemType Directory -Force -Path $env:VCPKG_BINARY_CACHE, $env:VCPKG_DOWNLOADS, $env:CCACHE_DIR | Out-Null
+        run: New-Item -ItemType Directory -Force -Path $env:VCPKG_BINARY_CACHE, $env:VCPKG_DOWNLOADS | Out-Null
       - uses: qigao/vcpkg-cache/.github/actions/setup-llvm-native@d9f34af3f7bcad5ae2c8abf4ec95c7e93ad5d761 # v0.1.002
         if: runner.os == 'Linux'
         with:
           build-type: toolchain-only
           obfuscator: "false"
       - uses: qigao/vcpkg-cache/.github/actions/setup-llvm-mingw@d9f34af3f7bcad5ae2c8abf4ec95c7e93ad5d761 # v0.1.002
+        id: mingw
         if: runner.os == 'Windows'
         with:
           target: x64
@@ -74,6 +77,8 @@ jobs:
           $compiler = if ($IsWindows) { $env:LLVM_MINGW_CC } elseif ($IsMacOS) { 'clang' } else { $env:LLVM_NATIVE_CC }
           $cppCompiler = if ($IsWindows) { $env:LLVM_MINGW_CXX } elseif ($IsMacOS) { 'clang++' } else { $env:LLVM_NATIVE_CXX }
           if (-not $compiler -or -not $cppCompiler) { throw 'LLVM setup did not select both compilers' }
+          if ($IsLinux) { Split-Path $env:LLVM_NATIVE_AR >> $env:GITHUB_PATH }
+          if ($IsWindows) { "LLVM_MINGW_ROOT=${{ steps.mingw.outputs.root }}" >> $env:GITHUB_ENV }
           "CC=$compiler" >> $env:GITHUB_ENV
           "CXX=$cppCompiler" >> $env:GITHUB_ENV
       - uses: qigao/vcpkg-cache/.github/actions/setup-vcpkg-curl-cache@d9f34af3f7bcad5ae2c8abf4ec95c7e93ad5d761 # v0.1.002
@@ -89,8 +94,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Restore exact first-party SDKs and ccache using curl
-        id: sdks
+      - name: Restore exact first-party SDKs using curl
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -111,26 +115,6 @@ jobs:
             $prefix = (Join-Path $destination 'sdk/${{ matrix.rid }}') -replace '\\', '/'
             "$($package[4])=$prefix" >> $env:GITHUB_ENV
           }
-          $platform, $digest, $extension = if ($IsWindows) {
-            'windows-x86_64', '6993ce645e53192cec592ee23186200b574ac4c59097ecde8d9cfd681b47ae84', 'zip'
-          } elseif ($IsMacOS) {
-            'darwin', 'cf240009630b605b775c7c5c7b7105a3b196c79f31af322c1557969aa28003fc', 'tar.gz'
-          } else {
-            'linux-x86_64-glibc', 'b1f7fbb60ee24b80a6abae09ec4fcc6554fbf98c933c9bd25a3f53ab685fc00b', 'tar.gz'
-          }
-          $name = "ccache-4.14.2-$platform"
-          $archive = Join-Path $env:RUNNER_TEMP "$name.$extension"
-          & $curl --fail --location --silent --show-error --retry 3 `
-            "https://github.com/ccache/ccache/releases/download/v4.14.2/$name.$extension" --output $archive
-          if ($LASTEXITCODE -ne 0) { throw 'ccache download failed' }
-          if ((Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant() -ne $digest) { throw 'ccache SHA256 mismatch' }
-          if ($IsWindows) {
-            python -m zipfile -e $archive $env:RUNNER_TEMP
-          } else {
-            tar -xf $archive -C $env:RUNNER_TEMP
-          }
-          if ($LASTEXITCODE -ne 0) { throw 'ccache extraction failed' }
-          (Join-Path $env:RUNNER_TEMP $name) >> $env:GITHUB_PATH
       # Test-only tool qualification from cache PR #282; production pins stay released.
       - uses: actions/checkout@v4
         if: runner.os == 'Windows' && matrix.content == 'ON'
@@ -145,7 +129,7 @@ jobs:
           TOOL_TRIPLET: qigao-x64-windows-llvm-mingw-static
         run: python build/windows-tool-candidate/tests/search-tools/run.py
       - name: Stage the live source on the existing system-volume journal
-        if: matrix.live
+        if: github.job == 'ntfs-live'
         id: live_source
         shell: pwsh
         run: |
@@ -155,42 +139,49 @@ jobs:
           git worktree add --detach $source HEAD
           if ($LASTEXITCODE -ne 0) { throw 'Cannot stage owned live-test source' }
           "path=$($source -replace '\\', '/')" >> $env:GITHUB_OUTPUT
-      - name: Configure source-owned tests
+      # Slate ships an ARM64 macOS host. The x64 presets run their target
+      # executables through the Rosetta registrations in tests/rosetta.json.
+      - name: Resolve the pinned manifest
         working-directory: ${{ steps.live_source.outputs.path || github.workspace }}
-        run: >-
-          cmake --preset ${{ matrix.preset }} -DCMAKE_C_COMPILER_LAUNCHER=ccache
-          -DFSX_BUILD_SEARCH_TOOLS=${{ matrix.search_tools }}
-          -DFSX_BUILD_CONTENT_TESTS=${{ matrix.content }}
-          -DFSX_CONTENT_TEST_UGREP=${{ github.workspace }}/${{ matrix.ugrep }}
-          -DFSX_CONTENT_TEST_BFS=${{ github.workspace }}/build/${{ matrix.preset }}/vcpkg_installed/${{ matrix.triplet }}/tools/bfs/bfs
-      - name: Build
+        shell: pwsh
+        run: |
+          if ('${{ matrix.rid }}' -eq 'macos-x64') {
+            slate exec deps-macos-x64 -- --x-feature=search-tools
+          } elseif ('${{ matrix.search_tools }}' -eq 'ON') {
+            slate exec deps -- --x-feature=search-tools
+          } else {
+            slate exec deps
+          }
+      - name: Build with Slate
         working-directory: ${{ steps.live_source.outputs.path || github.workspace }}
-        run: cmake --build --preset ${{ matrix.preset }}
-      - name: Run formal CTest suite
-        if: ${{ !matrix.live }}
-        working-directory: ${{ github.workspace }}
-        run: ctest --preset ${{ matrix.preset }}
+        run: slate build --preset ${{ matrix.preset }}
+      - name: Run formal Slate suite
+        if: github.job != 'ntfs-live'
+        shell: pwsh
+        run: |
+          slate test --preset ${{ matrix.preset }} 2>&1 | Tee-Object -FilePath "build/slate/${{ matrix.preset }}/LastTest.log"
+          exit $LASTEXITCODE
       - name: Summarize accepted content measurements
         if: matrix.content == 'ON'
         run: >-
           python tools/content_benchmark_report.py
-          build/${{ matrix.preset }}/tests/content-benchmark.csv
-          build/${{ matrix.preset }}/tests/content-benchmark-queries.csv
+          build/slate/${{ matrix.preset }}/content-benchmark.csv
+          build/slate/${{ matrix.preset }}/content-benchmark-queries.csv
           --revision ${{ github.sha }} --capture-tools
-          --output build/${{ matrix.preset }}/tests/content-benchmark-summary.json
+          --output build/slate/${{ matrix.preset }}/content-benchmark-summary.json
       - name: Preserve content measurements and formal test logs
         if: always() && matrix.content == 'ON'
         uses: actions/upload-artifact@v4
         with:
           name: content-${{ matrix.preset }}-${{ github.sha }}-${{ github.run_attempt }}
           path: |
-            build/${{ matrix.preset }}/tests/content-benchmark*.csv
-            build/${{ matrix.preset }}/tests/content-benchmark-summary.json
-            build/${{ matrix.preset }}/Testing/Temporary/LastTest.log
+            build/slate/${{ matrix.preset }}/content-benchmark*.csv
+            build/slate/${{ matrix.preset }}/content-benchmark-summary.json
+            build/slate/${{ matrix.preset }}/LastTest.log
           if-no-files-found: error
           retention-days: 30
       - name: Run real NTFS acceptance and same-build comparisons
-        if: matrix.live
+        if: github.job == 'ntfs-live'
         working-directory: ${{ steps.live_source.outputs.path }}
         shell: pwsh
         env:
@@ -198,18 +189,17 @@ jobs:
           FSX_NTFS_TEST_PROFILE: '0'
         run: |
           $ErrorActionPreference = 'Stop'
-          ctest --preset windows-native-regression
+          slate test --preset windows-native-regression
           if ($LASTEXITCODE -ne 0) { throw 'Release regression tests failed' }
-          $regression = "build/${{ matrix.preset }}/tests/reports/regression"
+          $regression = "build/slate/${{ matrix.preset }}/reports/regression"
           New-Item -ItemType Directory -Force -Path $regression | Out-Null
-          Get-ChildItem "build/${{ matrix.preset }}/tests/ntfs-replay-*.csv" | Move-Item -Destination $regression
-          $replay = Join-Path (Get-Location) "build/${{ matrix.preset }}/tests/reports/replay"
+          Get-ChildItem "build/slate/windows-native-regression/ntfs-replay-*.csv" | Move-Item -Destination $regression
+          $replay = Join-Path (Get-Location) "build/slate/${{ matrix.preset }}/reports/replay"
           New-Item -ItemType Directory -Force -Path $replay | Out-Null
           $env:FSX_NTFS_BENCHMARK = '1'
-          ctest --preset windows-native-regression -R '^fsx_ntfs_benchmark_test$' --verbose --output-junit "$replay/junit.xml"
+          slate test --preset windows-native-regression --filter fsx_ntfs_benchmark_test 2>&1 | Tee-Object -FilePath "$replay/LastTest.log"
           $status = $LASTEXITCODE
-          Get-ChildItem "build/${{ matrix.preset }}/tests/ntfs-replay-*.csv" | Move-Item -Destination $replay
-          Copy-Item "build/${{ matrix.preset }}/Testing/Temporary/LastTest.log" "$replay/LastTest.log"
+          Get-ChildItem "build/slate/windows-native-regression/ntfs-replay-*.csv" | Move-Item -Destination $replay
           if ($status -ne 0) { throw 'Controlled NTFS replay failed' }
           $measurements = Get-ChildItem "$replay/ntfs-replay-*.csv" -Exclude '*-queries.csv'
           $queries = Get-ChildItem "$replay/ntfs-replay-*-queries.csv"
@@ -226,29 +216,24 @@ jobs:
             $env:FSX_NTFS_TEST_INDEX_ASYNC = $variant.Async
             $env:FSX_NTFS_TEST_PIPELINE_BATCHES = $variant.Queue
             $env:FSX_NTFS_TEST_WORK_MEMORY_PAGES = $variant.Pages
-            $report = Join-Path (Get-Location) "build/${{ matrix.preset }}/tests/reports/$($variant.Name)"
+            $report = Join-Path (Get-Location) "build/slate/${{ matrix.preset }}/reports/$($variant.Name)"
             New-Item -ItemType Directory -Force -Path $report | Out-Null
-            ctest --preset ${{ matrix.preset }} --verbose --output-junit "$report/junit.xml"
+            slate test --preset ${{ matrix.preset }} --filter fsx_ntfs_live_test 2>&1 | Tee-Object -FilePath "$report/LastTest.log"
             $status = $LASTEXITCODE
-            Get-ChildItem "build/${{ matrix.preset }}/tests/ntfs-live-*.csv" | Move-Item -Destination $report
-            Copy-Item "build/${{ matrix.preset }}/Testing/Temporary/LastTest.log" "$report/LastTest.log"
+            Get-ChildItem "build/slate/${{ matrix.preset }}/ntfs-live-*.csv" | Move-Item -Destination $report
             if ($status -ne 0) { throw "Real NTFS acceptance failed: $($variant.Name)" }
           }
       - name: Preserve real-volume measurements and test logs
-        if: always() && matrix.live && steps.live_source.outputs.path != ''
+        if: always() && github.job == 'ntfs-live' && steps.live_source.outputs.path != ''
         uses: actions/upload-artifact@v4
         with:
           name: ntfs-live-${{ github.sha }}-${{ github.run_attempt }}
           path: |
-            ${{ steps.live_source.outputs.path }}/build/${{ matrix.preset }}/tests/reports/**
-            ${{ steps.live_source.outputs.path }}/build/${{ matrix.preset }}/Testing/Temporary/LastTest.log
+            ${{ steps.live_source.outputs.path }}/build/slate/${{ matrix.preset }}/reports/**
           if-no-files-found: error
           retention-days: 30
-      - name: Compiler cache statistics
-        if: always() && steps.sdks.outcome == 'success'
-        run: ccache --show-stats
       - name: Remove the owned live source worktree
-        if: always() && matrix.live && steps.live_source.outputs.path != ''
+        if: always() && github.job == 'ntfs-live' && steps.live_source.outputs.path != ''
         shell: pwsh
         env:
           FSX_LIVE_SOURCE: ${{ steps.live_source.outputs.path }}
@@ -262,6 +247,6 @@ jobs:
     strategy:
       matrix:
         include:
-          - {runner: windows-2025, rid: windows-x64, preset: windows-native-release, triplet: qigao-x64-windows-llvm-mingw, live: true, content: 'OFF', search_tools: 'OFF', ugrep: 'build/windows-native-release/vcpkg_installed/qigao-x64-windows-llvm-mingw/tools/ugrep/ugrep.exe'}
+          - {runner: windows-2025, rid: windows-x64, preset: windows-native-release, triplet: qigao-x64-windows-llvm-mingw, ugrep: '', content: 'OFF', search_tools: 'OFF'}
     env: *native_environment
     steps: *native_steps

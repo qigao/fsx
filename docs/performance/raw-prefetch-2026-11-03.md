@@ -156,7 +156,7 @@ reads and directory persistence remain substantial costs.
 Use the existing authorized Release developer environment. The default live
 acceptance workload remains three fresh builds, twenty metadata updates and
 twenty query samples. For prefetch, set FSX_NTFS_TEST_RAW_MFT=1, leave
-FSX_NTFS_TEST_RAW_SYNC unset/0, and run ctest --preset windows-native-release.
+FSX_NTFS_TEST_RAW_SYNC unset/0, and run slate test --preset windows-native-release --filter fsx_ntfs_live_test.
 For the serial control, additionally set FSX_NTFS_TEST_RAW_SYNC=1.
 
 Diagnostic runs set FSX_NTFS_RAW_PROFILE=1 and FSX_NTFS_TEST_PROFILE=1.

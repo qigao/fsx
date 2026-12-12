@@ -72,7 +72,7 @@ Raw MFT reader 已实现，可通过 `--raw-mft` 或 `FsNtfsConfig.mft_reader=FS
 
 普通正则按性能目标选择 PCRE2/JIT，不把“最快”作为跨模式、数据和平台的已证结论。发布前用正式基准记录 literal、字符类、Unicode、回溯压力以及冷编译/热复用的耗时和内存。ugrep 默认匹配器与 `-P` 的 PCRE2 语义不同，比较时必须固定选项。
 
-salts-core 参考本地 `abcf33e`、CMake 包版本 0.1.2；实际发布/平台验收按选定 SDK 处理。`find_package(SaltsCore CONFIG REQUIRED)` 导出的是 `Salts::Core`、`Salts::Platform`、`Salts::Concurrency`、`Salts::FS` 等，不能根据仓库名猜成 `SaltsCore::Core`。
+SaltsCore.Native 0.1.2 和 CMeta.Native 0.1.3 通过 `SALTSCORE_ROOT`、`CMETA_ROOT` 指定。`slates/module.json` 按目标平台声明头文件、链接库和运行时依赖。
 
 **依赖所有者必须唯一**：当前旧 Salts 2.3.0 整体 export 也声明 `Salts::Core/Platform/Concurrency`，不能与独立 SaltsCore 整包直接混装。CMeta 必须从已适配同一 Core 的 SDK 或独立、兼容的元数据 export 引入；不能跳过导入冲突检查或再编译一份旧 Core。当前 API 依据和最终可组合 SDK 的验收是两件事。
 
@@ -108,7 +108,7 @@ SQLite 要实际支持 FTS5 和选定 trigram 配置；启动检查 schema/能�
 }
 ```
 
-完整产品 manifest 还须声明自己的 name/version/baseline；Core/CMeta SDK 按第 2.1 节导入。CMake 适配器使用 `find_package(pcre2 CONFIG REQUIRED)`，私有链接 `PCRE2::8BIT`，不把第三方头或位宽宏暴露到 fsx 公共 API。
+完整产品 manifest 还须声明自己的 name/version/baseline；Core/CMeta SDK 按第 2.1 节导入。Slate 的 `fsx_core` 通过私有依赖 `pcre2` 链接 8 位库，不把第三方头或位宽宏暴露到 fsx 公共 API。
 
 本次共享 overlay 固定 [ugrep 7.8.5](https://github.com/Genivia/ugrep/tree/v7.8.5) 和 [bfs 4.1.5](https://github.com/tavianator/bfs/tree/4.1.5)，记录源码 SHA512。工具安装到 `tools/ugrep/ugrep[.exe]`、`tools/ugrep/ugrep-indexer[.exe]` 和 `tools/bfs/bfs`。ugrep 使用 PCRE2，当前端口不带可选压缩库；bfs 不带可选 ACL/capability/SELinux/io_uring/Oniguruma 集成。端口仅接受原生桌面构建；Windows ugrep 限 MSVC x86/x64，bfs 限 Linux/macOS。构建时工具另用 `host: true` 声明，由 host prefix 定位，不能拿目标架构程序执行。
 
@@ -735,7 +735,7 @@ SQLite 的 [事务隔离](https://sqlite.org/isolation.html) 保证读事务自�
 | 依赖 | Core 单一物理所有者、CMeta ABI、SQLite FTS5/trigram 能力、PCRE2/JIT 与 Unicode 版本及迁移；fuzzy 模式明确不支持 |
 | 性能 | 固定数据集与缓存状态；查询延迟分位、建库时间、旧页滞留、取消延迟、峰值物理内存 |
 
-正式测试使用工程选定的 TinyTest/CTest 注册与 presets；内存和并发检查使用平台可用的 ASan/UBSan/TSan 或相应工具。纯设计阶段不创建临时 consumer 构建工程来替代业务契约测试。
+正式测试使用工程选定的 TinyTest/Slate 注册与 presets；内存和并发检查使用平台可用的 ASan/UBSan/TSan 或相应工具。纯设计阶段不创建临时 consumer 构建工程来替代业务契约测试。
 
 ### 12.2 交付阶段
 

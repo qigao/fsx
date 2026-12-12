@@ -1,7 +1,9 @@
 
 /* Opt-in privileged acceptance: real volume enumeration, real USN, and an owned
  * namespace fixture. All filesystem mutations stay inside that fixture. */
+#ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0602
+#endif
 #define WIN32_LEAN_AND_MEAN
 #include "ntfs_measure.h"
 #include <inttypes.h>

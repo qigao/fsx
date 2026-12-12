@@ -1,0 +1,31 @@
+{
+  "env": ["RE2C_ROOT", "VCPKG_ROOT", "VCPKG_CACHE_REPOSITORY_ROOT"],
+  "tools": {
+    "re2c": {
+      "program": "${envPath:RE2C_ROOT}/bin/re2c${host:exe}",
+      "args": ["--no-generation-date", "--no-version", "-I", "${envPath:RE2C_ROOT}/share/re2c/stdlib"]
+    },
+    "python": {"program": "python3", "variants": [{"when": {"os": "windows"}, "program": "python"}]},
+    "manifest": {
+      "program": "${envPath:VCPKG_ROOT}/vcpkg${host:exe}",
+      "args": [
+        "install", "--x-install-root=${envPath:VCPKG_INSTALLED_DIR}",
+        "--overlay-ports=${envPath:VCPKG_CACHE_REPOSITORY_ROOT}/ports",
+        "--overlay-triplets=${envPath:VCPKG_CACHE_REPOSITORY_ROOT}/triplets"
+      ]
+    },
+    "deps-macos-x64": {
+      "tool": "manifest", "args": ["--triplet=x64-osx", "--host-triplet=x64-osx"]
+    },
+    "deps": {
+      "description": "Resolve the third-party vcpkg manifest for the native host",
+      "tool": "manifest",
+      "variants": [
+        {"when": {"os": "windows"}, "args": ["--triplet=qigao-x64-windows-llvm-mingw", "--host-triplet=qigao-x64-windows-llvm-mingw"]},
+        {"when": {"os": "linux"}, "args": ["--triplet=x64-linux", "--host-triplet=x64-linux"]},
+        {"when": {"os": "macos", "arch": "arm64"}, "args": ["--triplet=arm64-osx", "--host-triplet=arm64-osx"]},
+        {"when": {"os": "macos", "arch": "x64"}, "args": ["--triplet=x64-osx", "--host-triplet=x64-osx"]}
+      ]
+    }
+  }
+}

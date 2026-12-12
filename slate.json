@@ -1,0 +1,50 @@
+{
+  "version": "0.1.0",
+  "include": ["slates/platforms.json", "slates/tools.json"],
+  "env": ["SALTSCORE_ROOT", "CMETA_ROOT", "VCPKG_INSTALLED_DIR", "FSX_CONTENT_TEST_UGREP"],
+  "modules": ["slates", "src", "tools/lemon", "third_party/bfs"],
+  "presets": {
+    "base": {
+      "hidden": true, "cStd": "c11", "compilePoolDepth": 2, "linkPoolDepth": 2,
+      "testEnvironment": ["TEMP=$builddir", "TMP=$builddir", "TMPDIR=$builddir"]
+    },
+    "debug": {
+      "hidden": true, "inherits": "base", "config": "debug", "tests": true,
+      "options": {"optimization": "none", "debugInfo": "full"}
+    },
+    "release": {
+      "hidden": true, "inherits": "base", "config": "release", "tests": false,
+      "options": {"optimization": "speed"}, "defines": {"NDEBUG": null}
+    },
+    "windows-debug": {"inherits": "debug", "targetPlatform": "windows-x64", "styles": ["win10"], "buildDir": "build/slate/windows-debug"},
+    "windows-release": {"inherits": "release", "targetPlatform": "windows-x64", "styles": ["win10"], "buildDir": "build/slate/windows-release"},
+    "windows-content-debug": {"inherits": "windows-debug", "features": ["content"], "buildDir": "build/slate/windows-content-debug"},
+    "windows-native-regression": {"inherits": "windows-release", "tests": true, "buildDir": "build/slate/windows-native-regression"},
+    "windows-native-release": {"inherits": "windows-native-regression", "features": ["ntfs-live"], "buildDir": "build/slate/windows-native-release"},
+
+    "linux-debug": {"inherits": "debug", "targetPlatform": "linux-x64", "buildDir": "build/slate/linux-debug"},
+    "linux-release": {"inherits": "release", "targetPlatform": "linux-x64", "buildDir": "build/slate/linux-release"},
+    "linux-asan-ubsan": {"inherits": "linux-debug", "styles": ["asan-ubsan"], "buildDir": "build/slate/linux-asan-ubsan"},
+    "linux-tsan": {"inherits": "linux-debug", "options": {"sanitizers": "thread"}, "flags": ["-fno-omit-frame-pointer"], "buildDir": "build/slate/linux-tsan"},
+    "linux-content-debug": {"inherits": "linux-debug", "features": ["content"], "buildDir": "build/slate/linux-content-debug"},
+    "linux-content-release": {"inherits": "linux-release", "features": ["content"], "tests": true, "buildDir": "build/slate/linux-content-release"},
+    "linux-content-asan-ubsan": {"inherits": "linux-asan-ubsan", "features": ["content"], "buildDir": "build/slate/linux-content-asan-ubsan"},
+
+    "macos-debug": {"inherits": "debug", "styles": ["mac15"], "targetPlatform": "macos-arm64", "buildDir": "build/slate/macos-debug"},
+    "macos-release": {"inherits": "release", "styles": ["mac15"], "targetPlatform": "macos-arm64", "buildDir": "build/slate/macos-release"},
+    "macos-x64-debug": {"inherits": "macos-debug", "targetPlatform": "macos-x64", "buildDir": "build/slate/macos-x64-debug"},
+    "macos-x64-release": {"inherits": "macos-release", "targetPlatform": "macos-x64", "buildDir": "build/slate/macos-x64-release"},
+    "macos-x64-asan-ubsan": {"inherits": "macos-x64-debug", "styles": ["asan-ubsan"], "buildDir": "build/slate/macos-x64-asan-ubsan"},
+    "macos-content-debug": {"inherits": "macos-debug", "features": ["content"], "buildDir": "build/slate/macos-content-debug"},
+    "macos-x64-content-debug": {"inherits": "macos-x64-debug", "features": ["content", "rosetta"], "buildDir": "build/slate/macos-x64-content-debug"},
+    "macos-x64-content-asan-ubsan": {"inherits": "macos-x64-asan-ubsan", "features": ["content", "rosetta"], "buildDir": "build/slate/macos-x64-content-asan-ubsan"}
+  },
+  "styles": {
+    "win10": {"defines": {"_WIN32_WINNT": "0x0A00", "WINVER": "0x0A00", "NTDDI_VERSION": "0x0A000000"}},
+    "mac15": {"flags": ["-mmacosx-version-min=15.0"]},
+    "asan-ubsan": {
+      "options": {"sanitizers": "address,undefined"},
+      "flags": ["-fno-sanitize-recover=undefined", "-fno-omit-frame-pointer"]
+    }
+  }
+}

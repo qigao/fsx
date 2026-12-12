@@ -1,0 +1,53 @@
+{
+  "targets": {
+    "core": {
+      "provider": {"root": "${envPath:SALTSCORE_ROOT}"},
+      "public": {
+        "requiredIncludeDirs": ["include"], "libDirs": ["lib"],
+        "defines": {"SALTSCORE_HAS_ZSTD": "1"}, "libs": ["saltscore_unicode"]
+      },
+      "variants": [
+        {
+          "when": {"os": "windows"},
+          "public": {"libs": ["saltscore_core-0.1", "saltscore_concurrency-0.1", "saltscore_fs-0.1", "saltscore_platform-0.1", "pthread"]},
+          "runtimeBins": ["bin/saltscore_core-0.1.dll", "bin/saltscore_concurrency-0.1.dll", "bin/saltscore_fs-0.1.dll", "bin/saltscore_platform-0.1.dll"]
+        },
+        {
+          "when": {"os": "macos"},
+          "public": {"libs": ["saltscore_core", "saltscore_concurrency", "saltscore_fs", "saltscore_platform", "pthread"]},
+          "runtimeBins": ["lib/libsaltscore_core.0.1.dylib", "lib/libsaltscore_concurrency.0.1.dylib", "lib/libsaltscore_fs.0.1.dylib", "lib/libsaltscore_platform.0.1.dylib"]
+        },
+        {
+          "when": {"os": "linux"},
+          "public": {"libs": ["-Wl,--push-state,--no-as-needed", "saltscore_core", "saltscore_concurrency", "saltscore_fs", "saltscore_platform", "-Wl,--pop-state", "pthread"]},
+          "runtimeBins": ["lib/libsaltscore_core.so.0.1", "lib/libsaltscore_concurrency.so.0.1", "lib/libsaltscore_fs.so.0.1", "lib/libsaltscore_platform.so.0.1"]
+        }
+      ]
+    },
+    "cmeta": {
+      "provider": {"root": "${envPath:CMETA_ROOT}"},
+      "public": {"requiredIncludeDirs": ["include"], "libs": ["lib/libcmeta_cmeta.a"], "deps": ["core"]}
+    },
+    "tinytest": {
+      "provider": {"root": "${envPath:SALTSCORE_ROOT}"}, "testOnly": true,
+      "public": {"deps": ["core"], "libs": ["lib/libsaltscore_tinytest.a"]}
+    },
+    "sqlite": {
+      "provider": {"root": "$vcpkg"},
+      "public": {"requiredIncludeDirs": ["include"], "libDirs": ["$vcpkgConfig/lib"], "libs": ["sqlite3"]},
+      "variants": [
+        {"when": {"os": "windows"}, "runtimeBins": ["$vcpkgConfig/bin/libsqlite3.dll"]},
+        {"when": {"os": "linux"}, "public": {"libs": ["dl", "m"]}}
+      ]
+    },
+    "pcre2": {
+      "provider": {"root": "$vcpkg"},
+      "public": {"requiredIncludeDirs": ["include"], "libDirs": ["$vcpkgConfig/lib"]},
+      "variants": [
+        {"when": {"os": "windows", "config": "debug"}, "public": {"libs": ["pcre2-8d"]}, "runtimeBins": ["$vcpkgConfig/bin/libpcre2-8d.dll"]},
+        {"when": {"os": "windows", "config": "release"}, "public": {"libs": ["pcre2-8"]}, "runtimeBins": ["$vcpkgConfig/bin/libpcre2-8.dll"]},
+        {"when": {"os": ["linux", "macos"]}, "public": {"libs": ["pcre2-8"]}}
+      ]
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "fsx_core",
+  "kind": "static",
+  "include": ["cli/module.json", "../tests/module.json"],
+  "sources": {"files": [
+    "engine.c", "index.c", "model/memory.c", "model/health.c",
+    "storage/sqlite.c", "storage/candidates.c", "source/directory.c", "source/watch.c",
+    "source/ntfs/api.c", "source/ntfs/records.c", "source/ntfs/store.c",
+    "source/ntfs/native.c", "source/ntfs/raw.c", "source/ntfs/pipeline.c",
+    "query/query.c", "$builddir/gen/fsx_query_lexer_gen.c",
+    "content/api.c", "content/parallel.c", "content/json.c", "content/text.c",
+    "content/native.c", "content/matcher.c"
+  ]},
+  "public": {"includeDirs": ["../include"], "deps": ["cmeta"]},
+  "private": {"includeDirs": [".", "query"], "deps": ["sqlite", "pcre2"]},
+  "preTasks": [{
+    "name": "lexer", "tool": "re2c",
+    "inputs": ["query/lexer.re", "query/lexer.h", "${envPath:RE2C_ROOT}/bin/re2c${host:exe}"],
+    "outputs": ["$builddir/gen/fsx_query_lexer_gen.c"],
+    "args": ["-o", "$builddir/gen/fsx_query_lexer_gen.c", "$moduledir/query/lexer.re"]
+  }],
+  "variants": [
+    {
+      "when": {"os": "windows"}, "sources": {"files": ["content/process_windows.c"]},
+      "private": {"libs": ["ntdll"]}
+    },
+    {
+      "when": {"os": ["linux", "macos"]},
+      "sources": {"files": ["content/process.c", "content/child_posix.c", "content/discovery_posix.c", "content/discovery_native_posix.c"]},
+      "private": {"defines": {"FSX_POSIX_CONTENT": "1"}, "deps": ["fsx_bfs"]}
+    },
+    {"when": {"os": "linux"}, "sources": {"files": ["source/watch_linux.c"]}},
+    {
+      "when": {"os": "macos"}, "sources": {"files": ["source/watch_macos.c"]},
+      "private": {"linkFlags": ["-mmacosx-version-min=15.0", "-Wl,-framework,CoreServices", "-Wl,-framework,CoreFoundation"]}
+    }
+  ]
+}

@@ -51,14 +51,15 @@
 在提供固定 Core/CMeta/host-tool 根目录后，使用版本化配置：
 
 ```sh
-cmake --preset linux-content-release
-cmake --build --preset linux-content-release
-ctest --preset linux-content-release
+slate exec deps -- --x-feature=search-tools
+export FSX_CONTENT_TEST_UGREP="$VCPKG_INSTALLED_DIR/x64-linux/tools/ugrep/ugrep"
+slate build --preset linux-content-release
+slate test --preset linux-content-release
 python tools/content_benchmark_report.py \
-  build/linux-content-release/tests/content-benchmark.csv \
-  build/linux-content-release/tests/content-benchmark-queries.csv \
+  build/slate/linux-content-release/content-benchmark.csv \
+  build/slate/linux-content-release/content-benchmark-queries.csv \
   --revision "$(git rev-parse HEAD)" --capture-tools \
-  --output build/linux-content-release/tests/content-benchmark-summary.json
+  --output build/slate/linux-content-release/content-benchmark-summary.json
 ```
 
 所有启用内容测试的平台都会运行这一个正式原生基准。POSIX 有 110 次操作，Windows 只有 scope，共 56 次；无可用 BFS_LIVE 时不代入其他遍历器。CI 增加 Linux Release，原有六组 Debug/sanitizer 配置用于正确性回归，分别上传 CSV、JSON 与 LastTest.log。它们不能合并成一个性能总体；计时没有通过阈值。

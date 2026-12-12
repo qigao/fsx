@@ -1,0 +1,13 @@
+{
+  "name": "fsx_bfs", "kind": "static", "visibility": ["fsx_core"],
+  "when": {"os": ["linux", "macos"]},
+  "options": {"cStd": "gnu17", "symbolVisibility": "hidden", "pic": true},
+  "sources": {"files": [
+    "bridge.c", "src/alloc.c", "src/bfstd.c", "src/bftw.c", "src/diag.c", "src/dir.c",
+    "src/dstring.c", "src/ioq.c", "src/mtab.c", "src/stat.c", "src/thread.c", "src/trie.c"
+  ]},
+  "private": {
+    "includeDirs": [".", "src"], "flags": ["-include", "private.h"],
+    "libs": ["pthread"]
+  }
+}

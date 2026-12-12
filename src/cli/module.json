@@ -1,0 +1,6 @@
+{
+  "name": "fsx", "kind": "executable",
+  "sources": {"files": ["main.c"]},
+  "private": {"deps": ["fsx_core"]},
+  "variants": [{"when": {"os": "windows"}, "private": {"linkFlags": ["-municode"]}}]
+}

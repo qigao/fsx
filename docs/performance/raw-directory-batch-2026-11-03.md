@@ -115,7 +115,7 @@ ENUM remains the default reader. --raw-mft-sync now clears only PREFETCH.
 Use the configured, authorized Release developer environment. For the full
 batch workload, set FSX_NTFS_TEST_RAW_MFT=1 and leave
 FSX_NTFS_TEST_DIRECT_GRAPH and FSX_NTFS_TEST_RAW_SYNC unset/0, then run
-ctest --preset windows-native-release --verbose. For the direct control, set
+slate test --preset windows-native-release --filter fsx_ntfs_live_test. For the direct control, set
 FSX_NTFS_TEST_DIRECT_GRAPH=1. Unset FSX_NTFS_SQL_PROFILE, and leave
 FSX_NTFS_TEST_PROFILE and FSX_NTFS_RAW_PROFILE unset/0 for ordinary timing.
 No intentional warmup or OS cache flush is performed.

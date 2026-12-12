@@ -1,0 +1,54 @@
+{
+  "include": ["content.json", "rosetta.json"],
+  "tests": {
+    "fsx_engine_test": {
+      "sources": {"files": ["engine_test.c"]},
+      "private": {"deps": ["tinytest", "fsx_core", "sqlite"]},
+      "timeout": 120, "labels": ["engine", "integration"]
+    },
+    "fsx_ntfs_raw_test": {
+      "sources": {"files": ["ntfs_raw_test.c"]},
+      "private": {"deps": ["tinytest", "fsx_core", "sqlite"]},
+      "timeout": 30, "labels": ["engine", "ntfs", "parser"]
+    },
+    "fsx_ntfs_benchmark_test": {
+      "sources": {"files": ["ntfs_benchmark_test.c", "ntfs_measure.c"]},
+      "private": {"deps": ["tinytest", "fsx_core", "sqlite"]},
+      "variants": [
+        {"when": {"config": "debug"}, "private": {"defines": {"FSX_TEST_BUILD_TYPE": "\"Debug\""}}},
+        {"when": {"config": "release"}, "private": {"defines": {"FSX_TEST_BUILD_TYPE": "\"Release\""}}}
+      ],
+      "timeout": 300, "labels": ["engine", "ntfs", "performance"]
+    },
+    "fsx_native_content_test": {
+      "sources": {"files": ["native_content_test.c"]},
+      "private": {"deps": ["tinytest", "fsx_core"]},
+      "timeout": 60, "labels": ["content", "native", "integration"]
+    },
+    "fsx_native_discovery_test": {
+      "when": {"os": ["linux", "macos"]},
+      "sources": {"files": ["native_discovery_test.c"]},
+      "private": {"deps": ["tinytest", "fsx_core", "sqlite"]},
+      "timeout": 60, "labels": ["content", "native", "discovery", "integration"]
+    },
+    "fsx_native_content_cli_test": {
+      "tool": "python", "args": ["$moduledir/native_content_cli_test.py", "${artifact:fsx}"],
+      "timeout": 60, "labels": ["content", "native", "cli", "e2e"]
+    },
+    "fsx_cli_test": {
+      "tool": "python", "args": ["$moduledir/cli_test.py", "${artifact:fsx}"],
+      "timeout": 60, "labels": ["cli", "e2e"]
+    },
+    "fsx_ntfs_live_test": {
+      "when": {"os": "windows", "features": "ntfs-live"},
+      "sources": {"files": ["ntfs_live_test.c", "ntfs_measure.c"]},
+      "private": {"deps": ["tinytest", "fsx_core", "sqlite"], "libs": ["psapi"], "defines": {"FSX_TEST_BUILD_TYPE": "\"Release\""}},
+      "timeout": 1800, "labels": ["ntfs", "live", "performance", "privileged"]
+    },
+    "fsx_ntfs_link_test": {
+      "when": {"os": "windows", "features": "ntfs-live"},
+      "program": "${artifact:fsx_ntfs_live_test}", "args": ["--filter", "enumerates all current hardlink"],
+      "timeout": 30, "labels": ["ntfs", "live", "privileged"]
+    }
+  }
+}

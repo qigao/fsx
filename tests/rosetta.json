@@ -1,0 +1,59 @@
+{
+  "tests": {
+    "rosetta_fsx_engine_test": {
+      "name": "fsx_engine_test", "toolchainRole": "host", "when": {"os": "macos", "arch": "arm64", "features": "rosetta"},
+      "program": "/usr/bin/arch", "args": ["-x86_64", "$builddir/bin/fsx_engine_test"],
+      "timeout": 120, "labels": ["engine", "integration"]
+    },
+    "rosetta_fsx_ntfs_raw_test": {
+      "name": "fsx_ntfs_raw_test", "toolchainRole": "host", "when": {"os": "macos", "arch": "arm64", "features": "rosetta"},
+      "program": "/usr/bin/arch", "args": ["-x86_64", "$builddir/bin/fsx_ntfs_raw_test"],
+      "timeout": 30, "labels": ["engine", "ntfs", "parser"]
+    },
+    "rosetta_fsx_ntfs_benchmark_test": {
+      "name": "fsx_ntfs_benchmark_test", "toolchainRole": "host", "when": {"os": "macos", "arch": "arm64", "features": "rosetta"},
+      "program": "/usr/bin/arch", "args": ["-x86_64", "$builddir/bin/fsx_ntfs_benchmark_test"],
+      "timeout": 300, "labels": ["engine", "ntfs", "performance"]
+    },
+    "rosetta_fsx_native_content_test": {
+      "name": "fsx_native_content_test", "toolchainRole": "host", "when": {"os": "macos", "arch": "arm64", "features": "rosetta"},
+      "program": "/usr/bin/arch", "args": ["-x86_64", "$builddir/bin/fsx_native_content_test"],
+      "timeout": 60, "labels": ["content", "native", "integration"]
+    },
+    "rosetta_fsx_native_discovery_test": {
+      "name": "fsx_native_discovery_test", "toolchainRole": "host", "when": {"os": "macos", "arch": "arm64", "features": "rosetta"},
+      "program": "/usr/bin/arch", "args": ["-x86_64", "$builddir/bin/fsx_native_discovery_test"],
+      "timeout": 60, "labels": ["content", "native", "discovery", "integration"]
+    },
+    "rosetta_fsx_native_content_cli_test": {
+      "name": "fsx_native_content_cli_test", "toolchainRole": "host", "when": {"os": "macos", "arch": "arm64", "features": "rosetta"},
+      "tool": "python", "args": ["$moduledir/native_content_cli_test.py", "$builddir/bin/fsx"],
+      "timeout": 60, "labels": ["content", "native", "cli", "e2e"]
+    },
+    "rosetta_fsx_cli_test": {
+      "name": "fsx_cli_test", "toolchainRole": "host", "when": {"os": "macos", "arch": "arm64", "features": "rosetta"},
+      "tool": "python", "args": ["$moduledir/cli_test.py", "$builddir/bin/fsx"],
+      "timeout": 60, "labels": ["cli", "e2e"]
+    },
+    "rosetta_fsx_content_text_test": {
+      "name": "fsx_content_text_test", "toolchainRole": "host", "when": {"os": "macos", "arch": "arm64", "features": "rosetta"},
+      "program": "/usr/bin/arch", "args": ["-x86_64", "$builddir/bin/fsx_content_text_test"],
+      "timeout": 60, "labels": ["content", "unit"]
+    },
+    "rosetta_fsx_content_benchmark_test": {
+      "name": "fsx_content_benchmark_test", "toolchainRole": "host", "when": {"os": "macos", "arch": "arm64", "features": "rosetta"},
+      "program": "/usr/bin/arch", "args": ["-x86_64", "$builddir/bin/fsx_content_benchmark_test"],
+      "timeout": 300, "labels": ["content", "performance"]
+    },
+    "rosetta_fsx_content_cli_test": {
+      "name": "fsx_content_cli_test", "toolchainRole": "host", "when": {"os": "macos", "arch": "arm64", "features": "rosetta"},
+      "tool": "python", "args": ["$moduledir/content_cli_test.py", "$builddir/bin/fsx", "${envPath:FSX_CONTENT_TEST_UGREP}", "${envPath:VCPKG_INSTALLED_DIR}/x64-osx/tools/bfs/bfs"],
+      "timeout": 30, "labels": ["content", "cli", "e2e"]
+    },
+    "rosetta_fsx_content_test": {
+      "name": "fsx_content_test", "toolchainRole": "host", "when": {"os": "macos", "arch": "arm64", "features": "rosetta"},
+      "program": "/usr/bin/arch", "args": ["-x86_64", "$builddir/bin/fsx_content_test"],
+      "timeout": 60, "labels": ["content", "integration"]
+    }
+  }
+}

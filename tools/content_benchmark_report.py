@@ -277,13 +277,15 @@ def main():
     result["raw_sha256"] = {path.name: sha256(path) for path in (args.measurements, args.queries)}
     repo = Path(__file__).resolve().parent.parent
     source_paths = (
-        "tests/content_benchmark_test.c", "tests/CMakeLists.txt", "tools/content_benchmark_report.py",
+        "tests/content_benchmark_test.c", "tests/content.json", "slate.json",
+        "slates/platforms.json", "slates/module.json", "slates/tools.json",
+        "tools/benchmark_digest.py", "tools/content_benchmark_report.py",
         "src/content/text.c", "src/content/content.h", "src/internal.h", "tests/content_text_test.c",
         "src/content/api.c", "src/content/parallel.c", "src/content/process.c",
         "src/content/process_windows.c", "src/content/discovery_posix.c")
     if result["metadata"]["format"] in ("fsx-content-benchmark-v4", "fsx-content-benchmark-v5"):
         pcre2_only = result["metadata"]["format"] == "fsx-content-benchmark-v5"
-        source_paths += ("include/fsx/api.h", "src/content/CMakeLists.txt",
+        source_paths += ("include/fsx/api.h", "src/module.json",
                          "src/content/native.c", "src/content/matcher.h",
                          "src/content/matcher.c" if pcre2_only else "src/content/matcher.cpp",
                          "src/content/discovery_native_posix.c")

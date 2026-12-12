@@ -6,6 +6,7 @@
 #endif
 #define _XOPEN_SOURCE 700
 #include "../src/content/content.h"
+#include "content_benchmark_sha256.h"
 #include <clock.h>
 #include <inttypes.h>
 #include <stdatomic.h>
@@ -33,6 +34,19 @@
 #else
 #include <sys/vfs.h>
 #endif
+#endif
+
+#ifdef NDEBUG
+#define FSX_TEST_BUILD_TYPE "Release"
+#else
+#define FSX_TEST_BUILD_TYPE "Debug"
+#endif
+#if __has_feature(address_sanitizer) && __has_feature(undefined_behavior_sanitizer)
+#define FSX_TEST_SANITIZERS "asan=ON/ubsan=ON/tsan=OFF"
+#elif __has_feature(thread_sanitizer)
+#define FSX_TEST_SANITIZERS "asan=OFF/ubsan=OFF/tsan=ON"
+#else
+#define FSX_TEST_SANITIZERS "asan=OFF/ubsan=OFF/tsan=OFF"
 #endif
 
 enum { QUERY_CAPACITY = 8192, SMALL_FILES = 64, LARGE_FILES = 4 };
@@ -179,7 +193,7 @@ static void setup(void) {
           "# compiler=%s\n# sanitizers=%s\n# benchmark_source_sha256=%s\n"
           "# cache=warm-uncontrolled-os-cache\n"
           "# ugrep=%s\n",
-          FSX_TEST_BUILD_TYPE, FSX_TEST_PLATFORM, FSX_TEST_COMPILER,
+          FSX_TEST_BUILD_TYPE, FSX_TEST_PLATFORM, __clang_version__,
           FSX_TEST_SANITIZERS, FSX_TEST_SOURCE_SHA256, FSX_TEST_UGREP);
 #ifndef _WIN32
   fprintf(measurements, "# bfs=%s\n", FSX_TEST_BFS);

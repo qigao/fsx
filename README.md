@@ -66,30 +66,32 @@ bounded event-flag bridge and reconcile the root.
 
 ## Build policy
 
-Use versioned configure/build presets and formal CTest tests. There are no project
-install rules, install presets, exports, consumer projects or install/consumer
-verification paths. [AGENTS.md](AGENTS.md) records this user requirement.
+Use Slate 0.1.27, Ninja, Clang and Python 3.12. The versioned
+[Slate presets](slate.json) drive builds and formal source-owned tests.
+[AGENTS.md](AGENTS.md) records the restriction on project installation,
+exports and consumer projects. `CMakeUserPresets.json` remains versioned as
+a pointer to Slate.
 
-The root build/presets were adapted from salts-core commit
-`a2e3f2315f1de2194bd6f7fb257526c98074a2d8`. The supplied `CmakeUtils.cmake`,
-`FindTools.cmake`, native Lemon source and re2c discovery are reused. The real
-query lexer is generated from `src/query/lexer.re`; module-owned CMake files
-register the library, CLI and formal tests. Keep `CMakeUserPresets.json` versioned.
-Lemon source/template notices remain intact.
+The [engine](src/module.json), [CLI](src/cli/module.json), [tests](tests/module.json)
+and [private bfs library](third_party/bfs/module.json) own their sources.
+Slate runs the host re2c on `src/query/lexer.re` and tracks the generated lexer.
+The [Lemon host tool](tools/lemon/module.json) retains its original notices.
 
 ## Dependencies and environment
 
 | Parent environment | Required content |
 |---|---|
-| `SALTSCORE_ROOT` | Compatible split Core SDK exporting Core, Platform, Concurrency, FS, Unicode and TinyTest |
-| `CMETA_ROOT` | Compatible split CMeta SDK exporting `CMeta::CMeta` |
+| `SALTSCORE_ROOT` | Target SaltsCore.Native 0.1.2 SDK directory including TinyTest |
+| `CMETA_ROOT` | Target CMeta.Native 0.1.3 SDK directory |
 | `RE2C_ROOT` | Host re2c 4.6+ with `bin/` and `share/re2c/stdlib/` |
 | `VCPKG_ROOT` | Canonical vcpkg checkout/tool selected by shared setup |
 | `VCPKG_CACHE_REPOSITORY_ROOT` | Shared cache release `v0.1.002` (`d9f34af3f7bcad5ae2c8abf4ec95c7e93ad5d761`) |
+| `VCPKG_INSTALLED_DIR` | Absolute path to this checkout's `build/vcpkg_installed` |
+| `LLVM_MINGW_ROOT` | Windows x64 LLVM-MinGW toolchain directory |
 
-Use absolute, forward-slash paths. The hidden `vcpkg-cache` and `sdk-roots` user
-presets own these roots. `.env` is private and ignored; CMake does not load it
-automatically. Preserve the caller's credentials and shared read-only feed policy.
+Use absolute forward-slash paths in the parent shell or a private `.env` as
+shown in [.env.example](.env.example). Preserve the caller's credentials and
+shared read-only feed policy.
 Ordinary builds do not update shared checkouts or prewarm packages. CI pins the
 shared actions to `d9f34af3f7bcad5ae2c8abf4ec95c7e93ad5d761` (`v0.1.002`)
 and selects `restore-packages: "false"`: the normal
@@ -100,7 +102,7 @@ All external package/tool transport uses curl, without Mono or NuGet executables
 The product manifest retains builtin baseline
 `b1b19307e2d2ec1eefbdb7ea069de7d4bcd31f01`, PCRE2 10.46 and SQLite 3.50.4 with FTS5.
 The added registry's zstd route is aligned to the cache commit without adding an
-unused zstd dependency. `FSX_BUILD_SEARCH_TOOLS=ON` resolves optional external
+unused zstd dependency. The `search-tools` manifest feature resolves optional external
 ugrep/bfs executables through the shared overlays for the process backend and
 its tests. These executable packages are separate from the embedded sources;
 their platform restrictions remain in the manifest. TRE is not a dependency.
@@ -121,42 +123,51 @@ On Windows, preserve the shared LLVM-MinGW setup's `LLVM_MINGW_TOOLCHAIN_FILE`,
 `LLVM_MINGW_DEPENDENCY_TOOLCHAIN_FILE` and
 `LLVM_MINGW_HOST_DEPENDENCY_TOOLCHAIN_FILE`. Run from a VS developer shell and
 retain the parent PATH. The shared native pkgconf helper supplies `PKG_CONFIG`
-and `QIGAO_PKGCONF_VERSION`; presets preserve them through vcpkg's environment
-filtering. SDKs must match the target architecture and compiler ABI. Runtime DLL
-paths come from the selected profile; no post-build copying/deployment is used.
+and `QIGAO_PKGCONF_VERSION`. Preserve them through vcpkg's environment
+filtering in the parent process. SDKs must match the target architecture and
+compiler ABI. Slate stages runtime libraries in the build tree.
 
 ## Build and test
 
+Run from the repository root. Resolve the manifest again when dependencies,
+features, toolchain or target change.
+
 ```powershell
-cmake --preset windows-debug
-cmake --build --preset windows-debug
-ctest --preset windows-debug
+slate exec deps
+slate doctor --preset windows-debug
+slate build --preset windows-debug
+slate test --preset windows-debug
 ```
 
-`macos-debug` builds native ARM64 source-owned tests with the runner's Clang and
-the published macOS Core/CMeta SDKs; `macos-release` builds the library/CLI.
-The macOS 15 ARM64 CI profile targets scans, queries, indexing, embedded content
-jobs, external ugrep/bfs cases and native FSEvents watching. `macos-x64-debug` and
-`macos-x64-release` select the published Intel SDKs and x64-osx triplet; a separate
-macos-15-intel CI job runs the same native suite. The selected SDK dylibs require macOS 15, matching
-the explicit deployment baseline in the presets.
-CI records native ARM64 and Intel results independently. Each profile runs scans,
-queries, persistence, embedded/external content and FSEvents against its selected
-SDKs;
-results from one architecture do not substitute for the other.
-`macos-x64-asan-ubsan` instruments the library, embedded modules, CLI and
-source-owned tests with Apple Clang AddressSanitizer/UndefinedBehaviorSanitizer.
-It runs the same
-FSEvents lifecycle and actual bfs/ugrep cases as the ordinary Intel profile.
-No sanitizer runtime options or child diagnostics are suppressed.
-UBSan profiles compile with `-fno-sanitize-recover=undefined`, so a reported
-violation terminates the process and fails its formal test.
+Outputs and fixtures live under `build/slate/<preset>/`. Use
+`slate test --preset windows-debug --list` to list tests and `--filter`
+followed by a test name to select one.
 
-`windows-release` builds the library and CLI without tests. Linux exposes
-`linux-debug`, `linux-release`, `linux-asan-ubsan` and `linux-tsan`; Debug/sanitizer
-profiles have matching CTest presets. Keep `FSX_BUILD_PARSER_TOOLS=ON`: the engine
-requires the host-generated lexer. Unsupported sanitizer/platform combinations
-fail configuration.
+| Target | Debug tests | Release library and CLI | Sanitizer tests |
+|---|---|---|---|
+| Windows x64 | `windows-debug` | `windows-release` | |
+| Linux x64 | `linux-debug` | `linux-release` | `linux-asan-ubsan`, `linux-tsan` |
+| macOS 15 ARM64 | `macos-debug` | `macos-release` | |
+| macOS 15 x64 | `macos-x64-debug` | `macos-x64-release` | `macos-x64-asan-ubsan` |
+
+External integration tests use `windows-content-debug`, `linux-content-debug`,
+`linux-content-release`, `linux-content-asan-ubsan`, `macos-content-debug`,
+`macos-x64-content-debug` or `macos-x64-content-asan-ubsan`. Set `FSX_CONTENT_TEST_UGREP`
+to the absolute path of the qualified executable. A Linux example follows.
+
+```sh
+slate exec deps -- --x-feature=search-tools
+export FSX_CONTENT_TEST_UGREP="$VCPKG_INSTALLED_DIR/x64-linux/tools/ugrep/ugrep"
+slate build --preset linux-content-debug
+slate test --preset linux-content-debug
+```
+
+Slate 0.1.27 publishes a macOS ARM64 host binary. CI builds x64 content
+profiles on Apple Silicon using the Intel SDKs, Rosetta 2 and
+`slate exec deps-macos-x64 -- --x-feature=search-tools`. Run the build before
+the tests. The [Rosetta registrations](tests/rosetta.json) invoke the x64
+test binaries and the existing Python suites. These jobs measure translated
+x64 execution. UBSan profiles stop on the first violation.
 
 Formal fixtures and SQLite temporary files stay under the build tree. Fixture
 cleanup requires successful ownership establishment, checks the fixture prefix
@@ -167,13 +178,13 @@ and does not follow directory links. Failed setup performs no recursive cleanup.
 From the configured runtime environment, use the build-tree executable:
 
 ```powershell
-.\build\windows-debug\bin\fsx.exe index .\catalog.db C:/data
-.\build\windows-debug\bin\fsx.exe search .\catalog.db -- 'report ext:txt;md'
-.\build\windows-debug\bin\fsx.exe search .\catalog.db --json -- 'regex:"^report[0-9]+"'
-.\build\windows-debug\bin\fsx.exe search .\catalog.db --sort size --desc --offset 10 --limit 20 -- 'file: size:>=1MiB'
-.\build\windows-debug\bin\fsx.exe info .\catalog.db
-.\build\windows-debug\bin\fsx.exe watch .\catalog.db C:/data
-.\build\windows-debug\bin\fsx.exe watch .\catalog.db C:/data --duration-ms 60000 --updates 10
+.\build\slate\windows-debug\bin\fsx.exe index .\catalog.db C:/data
+.\build\slate\windows-debug\bin\fsx.exe search .\catalog.db -- 'report ext:txt;md'
+.\build\slate\windows-debug\bin\fsx.exe search .\catalog.db --json -- 'regex:"^report[0-9]+"'
+.\build\slate\windows-debug\bin\fsx.exe search .\catalog.db --sort size --desc --offset 10 --limit 20 -- 'file: size:>=1MiB'
+.\build\slate\windows-debug\bin\fsx.exe info .\catalog.db
+.\build\slate\windows-debug\bin\fsx.exe watch .\catalog.db C:/data
+.\build\slate\windows-debug\bin\fsx.exe watch .\catalog.db C:/data --duration-ms 60000 --updates 10
 ```
 
 Pass the entire query as one argument after `--`. Query groups use `<...>`;
@@ -242,10 +253,10 @@ snapshot epoch; delayed events can require additional passes after an observed I
 The NTFS commands use a separate native backend:
 
 ```powershell
-.\build\windows-debug\bin\fsx.exe ntfs-index .\catalog.db C:/data
-.\build\windows-debug\bin\fsx.exe ntfs-index .\catalog.db C:/data --raw-mft
-.\build\windows-debug\bin\fsx.exe ntfs-sync .\catalog.db C:/data
-.\build\windows-debug\bin\fsx.exe ntfs-watch .\catalog.db C:/data --duration-ms 60000
+.\build\slate\windows-debug\bin\fsx.exe ntfs-index .\catalog.db C:/data
+.\build\slate\windows-debug\bin\fsx.exe ntfs-index .\catalog.db C:/data --raw-mft
+.\build\slate\windows-debug\bin\fsx.exe ntfs-sync .\catalog.db C:/data
+.\build\slate\windows-debug\bin\fsx.exe ntfs-watch .\catalog.db C:/data --duration-ms 60000
 ```
 
 `ntfs-index` explicitly rebuilds MFT topology, enumerates selected directory IDs
@@ -416,9 +427,8 @@ budgets. They also cover direct PCRE2 empty-match/newline semantics and resource
 failures with incomplete coverage. Linux, macOS and Windows use separate CI
 profiles; sanitizer builds retain the same formal tests.
 
-Enable the external API/CLI and differential tests with
-`FSX_BUILD_CONTENT_TESTS=ON`, an absolute `FSX_CONTENT_TEST_UGREP`, and on
-Linux/macOS an absolute `FSX_CONTENT_TEST_BFS`. Differential cases compare native
+The content presets run external API/CLI and differential tests.
+Linux and macOS use bfs from the selected manifest triplet. Differential cases compare native
 literal records against real ugrep, including repeated/empty literal matches and
 CRLF bytes. Regex tests assert the documented PCRE2 semantics independently.
 Windows uses the tool's binary file input as the native literal oracle
@@ -502,7 +512,7 @@ now verifies serial/asynchronous and spillable/memory parity on a real NTFS
 volume; its sample does not establish a material latency improvement.
 
 Opt-in real-volume acceptance and measurement uses the Release
-`windows-native-release` configure/build/test presets. It requires authorized
+`windows-native-release` Slate preset. It requires authorized
 native volume access and is separate from ordinary CI tests; denied admission
 fails the live test rather than skipping it. See the
 [real NTFS procedure and measurements](docs/ntfs-live-validation.md).
@@ -537,18 +547,19 @@ preserves raw CSV, strict summaries with tool/source hashes, and formal logs.
 See [the first content performance baseline](docs/performance/content-parallel-2026-11-05.md)
 for the exact corpus, observations and remaining acceptance work.
 
-The v2 benchmark adds a POSIX direct per-file ugrep control, with four-position
+The v2 benchmark added a POSIX direct per-file ugrep control, with four-position
 rotation against both scope modes and separate spawn/lifetime/collection sums.
-It runs 160 POSIX operations; Windows keeps 56 scope operations. Direct controls
+That version ran 160 POSIX operations and 56 Windows scope operations. Direct controls
 use immutable fixture paths, temporary regular output files and blocking reaping;
 they do not have FSX's file-version, streaming or cancellation semantics.
 See [the direct control data](docs/performance/content-direct-control-2026-11-05.md)
 for results and the limits of this comparison.
 
-Content profiles now include `fsx_content_text_test`, for eight formal CTest
-entries. The shared streaming validator skips complete non-NUL ASCII words
-while retaining UTF-8 scalar transitions across input blocks. Private opt-in
-POSIX stage profiling adds a six-position comparison (270 measured operations);
-Windows retains 56 scope operations and runs the shared text tests.
+Content profiles include `fsx_content_text_test` and run ten formal entries
+on Windows or eleven on POSIX. The v5 Windows benchmark runs 110 operations
+across embedded and external backends. The shared streaming validator skips
+complete non-NUL ASCII words while retaining UTF-8 scalar transitions across
+input blocks. The earlier POSIX stage profile used a six-position comparison
+with 270 measured operations.
 See [the pipeline profile and ASCII optimization](docs/performance/content-ascii-profile-2026-11-05.md)
 for correctness coverage, raw sequential before/after data and its limitations.

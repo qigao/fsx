@@ -71,7 +71,7 @@ flowchart TD
 | 所有者 | 职责 |
 | --- | --- |
 | `source/directory.c` 及平台采集代码 | 原生名字、身份、别名、覆盖范围、句柄相对遍历 |
-| `source/watch/` 拟拆分的 common/windows/linux/macos 源文件 | 平台通知、dirty generation、根身份和重新核对义务；源列表归 `src/CMakeLists.txt` |
+| `source/watch/` 拟拆分的 common/windows/linux/macos 源文件 | 平台通知、dirty generation、根身份和重新核对义务；源列表归 `src/module.json` |
 | 现有 `index.c`、`storage/`、`model/` | 单写入者、事实/FTS/检查点事务、快照发布；内容搜索不进入写入者队列 |
 | 拟新增 `content/` | 候选迭代、文件读取、ugrep 参数/协议、结果批次、内容预算 |
 | 拟新增 `platform/process_*` | 明确 argv、句柄继承、并发排空管道、终止/回收子进程 |
@@ -259,7 +259,7 @@ ugrep -J1 -F --color=never --line-buffered --label=fsx-input \
 JSON 解码器增量处理单行帧，固定字段/整数范围/转义规则；协议错误使本次工具执行失败。
 超长帧或输出超限直接终止该文件并标记限制，不把截断 JSON 当成命中。
 在实现正式端到端测试确认固定版本的参数组合前，这个 argv 只是协议设计，
-不是已运行验证的命令。禁止在 CMake/CI 中通过临时探测选择另一格式或匹配器。
+不是已运行验证的命令。禁止在 Slate/CI 中通过临时探测选择另一格式或匹配器。
 
 ugrep 退出码 `0` 表示有选中行，`1` 表示无选中行，`>1` 表示错误；
 stdout 内容与退出状态共同核对。避免 `-q`，它在存在匹配时可能掩盖错误。
@@ -353,7 +353,7 @@ fsx content --root /work/src --discover bfs --regex 'TODO|FIXME'
 | ugrep | 7.8.5#1 | Linux/macOS；Windows 仅 native MSVC x86/x64，排除 MinGW；显式 PCRE2，未带可选压缩依赖 | 增加并正式验证 LLVM-MinGW 原生工具构建、静态第三方依赖闭包 |
 | bfs | 4.1.5#1 | native Linux/macOS；禁用可选 ACL/capability/SELinux/io_uring/Oniguruma | 保持精简配方，验证静态第三方依赖及 macOS 工具 |
 
-当前 FSX 已有 `FSX_BUILD_SEARCH_TOOLS` / `search-tools` 可选 feature，但没有调用
+当前 FSX 已有 `search-tools` 可选 feature，但没有调用
 工具的运行时内容 API；当前 ugrep POSIX 配方传 `--disable-static`，Windows 适配器
 又明确要求 MSVC，因此不能把“已有端口”写成“静态 LLVM-MinGW 工具已经可用”。
 本方案要求先在 vcpkg-cache 修订并验收端口，再通过已发布版本的显式 pin 接入。
